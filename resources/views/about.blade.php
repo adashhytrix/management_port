@@ -1,0 +1,10 @@
+@extends('layouts.public', ['title' => 'About'])
+@section('content')
+<section class="page-hero"><div class="container"><div class="row g-4 align-items-end"><div class="col-lg-7"><p class="eyebrow">Why we're here</p><h1 class="display-5 fw-bold section-title mb-0">Better systems for the people behind every organization.</h1></div><div class="col-lg-5"><p class="lead text-muted-portal mb-0">We believe the tools supporting your work should make it easier to focus on people, not processes.</p></div></div></div></section>
+<section class="section-space bg-white"><div class="container"><div class="row gx-4 gy-5"><div class="col-lg-5"><span class="feature-icon mb-4"><i class="bi bi-compass" aria-hidden="true"></i></span><h2 class="display-6 fw-bold section-title">Built around your day.</h2></div><div class="col-lg-6 offset-lg-1"><p class="fs-5">Coaching centers, schools, libraries, and gyms all bring people together in different ways. Their teams deserve a workspace that is easy to understand and ready to grow.</p><p class="text-muted-portal mb-0">This platform begins with institute workspaces, account access, and staff management. Additional operational features are planned for later phases.</p></div></div></div></section>
+<section class="section-space"><div class="container"><div class="row g-4">
+    @foreach ([['heart', 'People first', 'Make everyday work feel a little more manageable.'], ['grid', 'Clarity by design', 'Keep the essentials easy to find and understand.'], ['arrow-up-right', 'Room to grow', 'Build a practical foundation for future capabilities.']] as [$icon, $title, $description])
+        <div class="col-md-4"><div class="card portal-card feature-card h-100 p-4"><span class="feature-icon mb-4"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i></span><h3 class="h5 fw-bold">{{ $title }}</h3><p class="text-muted-portal mb-0">{{ $description }}</p></div></div>
+    @endforeach
+</div><div class="mt-4"><a class="btn btn-primary px-4" href="{{ route('contact') }}">Get in touch</a></div></div></section>
+@endsection
