@@ -72,6 +72,18 @@ a { text-decoration: none; }
 .dashboard-status { display: inline-block; padding: .3rem .6rem; border-radius: 2rem; font-size: .72rem; font-weight: 700; }
 .dashboard-status.is-active { color: #19744b; background: #e7f7ef; }
 .dashboard-status.is-inactive { color: #67758a; background: #eef1f5; }
+.institute-admin-site .admin-content { background: #f2f6fc; }
+.institute-admin-site .admin-header { position: sticky; top: 0; z-index: 1020; border-color: #dce6f3; background: #fff; box-shadow: 0 3px 16px rgba(32, 60, 110, .06); }
+.institute-admin-site .admin-main { scroll-margin-top: 6rem; }
+.institute-admin-site .admin-header-kicker, .institute-admin-site .admin-user-copy small,
+.institute-admin-site .text-muted-portal, .institute-admin-site .dashboard-stat-detail,
+.institute-admin-site .dashboard-empty-chart, .institute-admin-site .dashboard-table th { color: #526277; }
+.institute-admin-site .admin-sidebar .nav-link.active, .institute-admin-site .admin-sidebar .nav-link:hover { background: #30466d; }
+.institute-admin-site .dashboard-stat { border-color: #d7e3f5; background: #f7faff; }
+.institute-admin-site .dashboard-stats > :nth-child(2) .dashboard-stat { border-color: #cfe7dd; background: #f2faf6; }
+.institute-admin-site .dashboard-stats > :nth-child(3) .dashboard-stat { border-color: #f0e2cf; background: #fff9f0; }
+.institute-admin-site .dashboard-stats > :nth-child(4) .dashboard-stat { border-color: #e5dcf4; background: #faf7ff; }
+.institute-admin-site .dashboard-panel { border-color: #dce6f3; }
 .form-control:focus { border-color: #9ab0f1; box-shadow: 0 0 0 .25rem rgba(50,91,212,.12); }
 .btn-primary { --bs-btn-bg: #325bd4; --bs-btn-border-color: #325bd4; --bs-btn-hover-bg: #284ab3; --bs-btn-hover-border-color: #284ab3; }
 .public-site { background: #f2f6fc; }

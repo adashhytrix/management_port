@@ -1,7 +1,10 @@
 import './bootstrap';
 import * as bootstrap from 'bootstrap';
-import Chart from 'chart.js/auto';
-import './dashboard';
 
 window.bootstrap = bootstrap;
-window.Chart = Chart;
+
+if (document.querySelector('[data-dashboard-chart]')) {
+    import('./dashboard')
+        .then(({ renderDashboardCharts }) => renderDashboardCharts())
+        .catch((error) => console.error('Unable to load dashboard charts:', error));
+}

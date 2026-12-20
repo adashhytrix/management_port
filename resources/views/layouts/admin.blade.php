@@ -8,7 +8,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body>
+<body class="@yield('body-class')">
 <a class="skip-link" href="#admin-main">Skip to content</a>
 <div class="admin-shell d-lg-flex">
     <aside class="admin-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">

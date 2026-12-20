@@ -94,4 +94,24 @@ class DashboardTest extends TestCase
             ->assertSee('No records yet')
             ->assertSee('No staff accounts yet.');
     }
+
+    public function test_institute_admin_layout_is_scoped_to_its_own_area(): void
+    {
+        $institute = $this->institute('Example', true, '2026-12-01 00:00:00');
+
+        $this->actingAs($this->user('institute-admin', $institute))
+            ->get(route('institute-admin.dashboard'))
+            ->assertOk()
+            ->assertSee('<body class="institute-admin-site">', false);
+
+        $this->actingAs($this->user('super-admin'))
+            ->get(route('super-admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('<body class="institute-admin-site">', false);
+
+        $this->actingAs($this->user('staff', $institute))
+            ->get(route('staff.dashboard'))
+            ->assertOk()
+            ->assertDontSee('<body class="institute-admin-site">', false);
+    }
 }

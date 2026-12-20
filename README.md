@@ -51,6 +51,15 @@ php artisan serve
 
 The creation command prompts for name, email and a confirmed password without echoing the password. Open `http://127.0.0.1:8000`. To develop assets instead of using the production build, run `npm run dev` in a separate terminal. Point a web server's document root at `public`, not the project root. For production set `APP_DEBUG=false`, configure HTTPS, secure session cookies and appropriate credentials, and build assets.
 
+For local Windows/XAMPP development, if `C:\xampp\php\ext\php_opcache.dll` is available but OPcache is not enabled for CLI, a separate development server can use it without changing the shared PHP configuration. From the project root:
+
+```powershell
+Set-Location public
+& C:\xampp\php\php.exe -d zend_extension=C:\xampp\php\ext\php_opcache.dll -d opcache.enable_cli=1 -d opcache.validate_timestamps=1 -d opcache.revalidate_freq=0 -S 127.0.0.1:8001 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
+```
+
+Open `http://127.0.0.1:8001` and keep that terminal open; press Ctrl+C to stop the server. This does not replace an existing server on port 8000 and is for development only.
+
 The default seeder creates only roles, not accounts or demo data. Public registration creates an institute and its first Institute Admin. Super Admin provisioning uses the command above; staff are created by their Institute Admin. Invitations are not implemented.
 
 For local development only, an optional demo seeder creates a Demo Institute and three accounts. Verify the configured database and cached configuration before running it:

@@ -1,6 +1,7 @@
 import Chart from 'chart.js/auto';
 
-document.addEventListener('DOMContentLoaded', () => {
+export function renderDashboardCharts() {
+    window.Chart = Chart;
     document.querySelectorAll('[data-dashboard-chart]').forEach((canvas) => {
         const labels = JSON.parse(canvas.dataset.labels);
         const values = JSON.parse(canvas.dataset.values);
@@ -45,4 +46,4 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     });
-});
+}
