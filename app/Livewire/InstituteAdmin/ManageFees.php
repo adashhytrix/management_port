@@ -67,6 +67,11 @@ class ManageFees extends Component
     public function mount(): void
     {
         $this->assignmentToken = (string) Str::uuid();
+        $filter = request()->query('filter');
+        if ($filter !== null) {
+            abort_unless(is_string($filter) && in_array($filter, ['all', 'outstanding', 'overdue', 'paid', 'void'], true), 422);
+            $this->filter = $filter;
+        }
     }
 
     private function fees(): Builder

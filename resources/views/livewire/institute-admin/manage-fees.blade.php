@@ -91,7 +91,7 @@
         </x-card>
     @endif
 
-    <x-card title="Fee assignments and balances">
+    <x-card title="Fee assignments and balances" id="fee-balances" class="sidebar-anchor">
         <div class="mb-3">
             <label for="fee-filter" class="form-label fw-semibold small">Filter</label>
             <select id="fee-filter" class="form-select" wire:model.live="filter">

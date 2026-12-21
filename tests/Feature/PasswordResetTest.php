@@ -14,11 +14,43 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_smtp_can_require_starttls(): void
+    {
+        $hadValue = array_key_exists('MAIL_REQUIRE_TLS', $_SERVER);
+        $previous = $_SERVER['MAIL_REQUIRE_TLS'] ?? null;
+        $_SERVER['MAIL_REQUIRE_TLS'] = 'true';
+
+        try {
+            $smtp = (require config_path('mail.php'))['mailers']['smtp'];
+            $this->assertTrue($smtp['require_tls']);
+
+            config(['mail.mailers.smtp' => array_replace($smtp, [
+                'scheme' => 'smtp',
+                'host' => '127.0.0.1',
+                'port' => 587,
+                'username' => null,
+                'password' => null,
+                'url' => null,
+            ])]);
+
+            $transport = app('mail.manager')->mailer('smtp')->getSymfonyTransport();
+            $this->assertInstanceOf(EsmtpTransport::class, $transport);
+            $this->assertTrue($transport->isTlsRequired());
+        } finally {
+            if ($hadValue) {
+                $_SERVER['MAIL_REQUIRE_TLS'] = $previous;
+            } else {
+                unset($_SERVER['MAIL_REQUIRE_TLS']);
+            }
+        }
+    }
 
     private function user(): User
     {

@@ -5,7 +5,7 @@
         <button type="button" class="btn btn-primary" wire:click="create"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Add student / member</button>
     </div>
     @if ($showForm)
-        <x-card :title="$editingId ? 'Edit student / member' : 'Add student / member'" class="mb-4">
+        <x-card :title="$editingId ? 'Edit student / member' : 'Add student / member'" id="student-form" class="mb-4 sidebar-anchor">
             <form wire:submit="save">
                 <div class="row">
                     <div class="col-md-6"><x-form-input name="name" label="Full name" wire:model="name" maxlength="255" required /></div>

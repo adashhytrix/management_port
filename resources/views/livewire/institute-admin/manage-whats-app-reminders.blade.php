@@ -2,7 +2,7 @@
     @if (session('reminder_status')) <div class="alert alert-success" role="status">{{ session('reminder_status') }}</div> @endif
     @if (session('reminder_error')) <div class="alert alert-warning" role="alert">{{ session('reminder_error') }}</div> @endif
     @if (! $senderReady) <div class="alert alert-warning">The platform WhatsApp sender is disabled or not configured. Contact the platform administrator.</div> @endif
-    <x-card title="Approved template references" class="mb-4">
+    <x-card title="Approved template references" id="message-templates" class="mb-4 sidebar-anchor">
         <p class="small text-muted-portal">Create and obtain approval for templates in Meta first. The body must have exactly four positional text parameters: student name, institute name, outstanding amount with currency, and due date. This page does not submit templates to Meta or verify approval. The platform allowlist controls which references can be added.</p>
         <p class="small text-muted-portal">Allowed name:language pairs: {{ $allowedTemplates ? implode(', ', $allowedTemplates) : 'None configured' }}.</p>
         <form wire:submit="addTemplate">
@@ -19,7 +19,7 @@
             @empty <tr><td colspan="3" class="text-muted-portal">No template references yet.</td></tr> @endforelse
         </tbody></x-table>
     </x-card>
-    <x-card title="Due-date schedule" class="mb-4">
+    <x-card title="Due-date schedule" id="reminder-schedule" class="mb-4 sidebar-anchor">
         <p class="small text-muted-portal">At most one attempt per outstanding fee on its due date, at or after the selected hour in {{ $timezone }}. Only recipients with recorded WhatsApp consent are eligible. No automatic retries.@if($dailyLimit) Platform limit: {{ $dailyLimit }} attempts per institute per local day.@endif</p>
         <form wire:submit="saveSettings">
             <div class="row">

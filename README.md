@@ -68,7 +68,7 @@ For local development only, an optional demo seeder creates a Demo Institute and
 php artisan db:seed --class=DemoAccountsSeeder
 ```
 
-The accounts are `superadmin@demo.example`, `admin@demo.example` and `staff@demo.example`. Enter and confirm a separate password of at least 12 characters for each new account when prompted; no passwords are supplied by default. Existing matching accounts are left unchanged, including their passwords. Conflicting accounts or an inactive or differently named institute using the demo slug cause the seeder to stop. It refuses to run outside the local or testing environment, even with `--force`. Do not use demo accounts in production.
+The accounts are `superadmin@demo.example`, `admin@demo.example` and `staff@demo.example`. Enter and confirm a separate password of at least 12 characters for each new account when prompted; no passwords are supplied by default. Password input is visible in the terminal and may be captured by terminal recording, so use demo-only passwords in a private local session. Passwords are hashed in the database. Existing matching accounts are left unchanged, including their passwords. Conflicting accounts or an inactive or differently named institute using the demo slug cause the seeder to stop. It refuses to run outside the local or testing environment, even with `--force`. Do not use demo accounts in production.
 
 ## Public website and registration
 
@@ -83,6 +83,8 @@ Contact submissions are stored in the `contact_inquiries` table and shown only i
 ## Institute management
 
 Institute Admins can update their own institute's name, type, contact email, phone, address and website. Existing institutes remain unclassified until an admin selects a type. The optional timezone determines calendar boundaries and displayed dates on the Institute Admin dashboard; an unset timezone uses the application timezone. The optional currency is stored as a three-letter uppercase preference for financial features. Its format is validated, but it is not checked against an ISO currency list.
+
+The Institute Admin sidebar groups existing student, fee, attendance, communication, report and settings tools. Pending Fees opens the outstanding-balance filter, Fee History opens payment receipts, and the student and fee report links open the existing summary. Users & Roles manages staff accounts; role definitions remain fixed. Memberships, fee structures and document links remain available.
 
 Super Admins can list institutes and activate or deactivate them. An inactive institute's users cannot access protected areas while it is inactive. As with account deactivation, existing server-side sessions are not permanently revoked and can resume after reactivation.
 
@@ -305,6 +307,8 @@ If you do not use route caching, use `php artisan route:clear` instead. Rebuild 
 The sign-in screen links to email-based password recovery. Laravel's password broker stores hashed, single-use tokens, expiring after 60 minutes; repeated requests are throttled. The request response does not disclose whether an email belongs to an account. Reset passwords must be at least 12 characters and confirmed.
 
 Set `APP_URL` to the externally accessible application URL so reset links point to the correct host. Configure a working SMTP or other Laravel mail transport and `MAIL_FROM_ADDRESS` in `.env`, then refresh any config cache. The default `MAIL_MAILER=log` writes reset links to application logs instead of sending email and is only suitable for local development; protect those logs and never use this setting for production delivery. Delivery failures surface as errors. Production must use HTTPS and a real mail transport.
+
+For an SMTP provider using STARTTLS on port 587, set `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtp`, `MAIL_PORT=587`, and `MAIL_REQUIRE_TLS=true`, along with the provider's host, credentials, and verified sender. `MAIL_SCHEME=tls` is not a supported Laravel 12 SMTP scheme. For implicit TLS on port 465 use `MAIL_SCHEME=smtps` instead. Demo addresses ending in `.example` are placeholders and cannot receive email; use an account with a real mailbox for email recovery.
 
 ## File guide
 

@@ -4,6 +4,6 @@
 <p class="eyebrow mb-2">Institute workspace</p>
 <h1 class="h2 fw-bold">Attendance</h1>
 <p class="text-muted-portal mb-4">Mark daily attendance and review monthly totals.</p>
-<livewire:attendance.daily-attendance />
-<livewire:attendance.monthly-attendance-report />
+<div id="daily-attendance" class="sidebar-anchor"><livewire:attendance.daily-attendance /></div>
+<div id="monthly-attendance" class="sidebar-anchor"><livewire:attendance.monthly-attendance-report /></div>
 @endsection

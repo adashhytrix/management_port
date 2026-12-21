@@ -147,6 +147,24 @@ class FeeManagementTest extends TestCase
             ->assertHasNoErrors()->assertSee('2026-12-31');
     }
 
+    public function test_pending_fees_link_filters_out_paid_fees(): void
+    {
+        $student = $this->own->students()->create(['name' => 'Member']);
+        $structure = $this->structure(100);
+        $pending = $this->assignedFee($student, $structure);
+        $pending->update(['fee_name' => 'Pending tuition']);
+        $paid = $this->assignedFee($student, $structure);
+        $paid->update(['fee_name' => 'Paid tuition']);
+
+        Livewire::actingAs($this->admin)->test(ManageFees::class)->call('selectFee', $paid->id)
+            ->set('payment_amount', '1.00')->set('paid_on', '2027-01-10')->call('recordPayment')->assertHasNoErrors();
+
+        $this->actingAs($this->admin)->get(route('institute-admin.fees', ['filter' => 'outstanding']))
+            ->assertOk()->assertSee('Pending tuition')->assertDontSee('Paid tuition')
+            ->assertSee('id="fee-balances"', false);
+        $this->get(route('institute-admin.fees', ['filter' => 'invalid']))->assertUnprocessable();
+    }
+
     public function test_invalid_inputs_missing_currency_and_cross_tenant_access(): void
     {
         $this->own->update(['currency' => null]);

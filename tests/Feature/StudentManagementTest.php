@@ -58,6 +58,15 @@ class StudentManagementTest extends TestCase
         ]);
     }
 
+    public function test_add_student_link_opens_the_creation_form(): void
+    {
+        $this->actingAs($this->admin)->get(route('institute-admin.students'))
+            ->assertOk()->assertDontSee('id="student-form"', false);
+
+        $this->actingAs($this->admin)->get(route('institute-admin.students', ['create' => 1]))
+            ->assertOk()->assertSee('id="student-form"', false)->assertSee('Full name');
+    }
+
     public function test_admin_can_create_update_and_soft_delete_student_with_private_photo(): void
     {
         $this->actingAs($this->admin)->get(route('institute-admin.students'))->assertOk();

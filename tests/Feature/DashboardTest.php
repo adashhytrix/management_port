@@ -114,4 +114,29 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertDontSee('<body class="institute-admin-site">', false);
     }
+
+    public function test_institute_navigation_groups_existing_tools_and_links_to_sections(): void
+    {
+        $institute = $this->institute('Example', true, '2026-12-01 00:00:00');
+        $this->actingAs($this->user('institute-admin', $institute));
+
+        $this->get(route('institute-admin.dashboard'))->assertOk()
+            ->assertSeeInOrder(['Student Management', 'Fees Management', 'Attendance', 'Communication', 'Reports', 'Settings'])
+            ->assertSee('Add Student')->assertSee('Fee History')->assertSee('Pending Fees')
+            ->assertSee('Message Templates')->assertSee('Users &amp; Roles', false)
+            ->assertSee('Membership Plans')->assertSee('Fee Structures')->assertSee('ID Cards &amp; Receipts', false)
+            ->assertSee(route('institute-admin.students', ['create' => 1]).'#student-form', false)
+            ->assertSee(route('institute-admin.fees', ['filter' => 'outstanding']).'#fee-balances', false)
+            ->assertSee(route('documents.index', ['section' => 'payments']).'#payment-receipts', false);
+
+        foreach ([
+            [route('documents.index', ['section' => 'payments']), 'payment-receipts'],
+            [route('institute-admin.attendance', ['section' => 'attendance-report']), 'monthly-attendance'],
+            [route('institute-admin.whatsapp-reminders', ['section' => 'templates']), 'message-templates'],
+            [route('reports.institute', ['section' => 'students']), 'student-report'],
+            [route('reports.institute', ['section' => 'fees']), 'fee-report'],
+        ] as [$url, $id]) {
+            $this->get($url)->assertOk()->assertSee('id="'.$id.'"', false);
+        }
+    }
 }

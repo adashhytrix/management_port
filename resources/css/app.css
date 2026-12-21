@@ -79,6 +79,9 @@ a { text-decoration: none; }
 .institute-admin-site .text-muted-portal, .institute-admin-site .dashboard-stat-detail,
 .institute-admin-site .dashboard-empty-chart, .institute-admin-site .dashboard-table th { color: #526277; }
 .institute-admin-site .admin-sidebar .nav-link.active, .institute-admin-site .admin-sidebar .nav-link:hover { background: #30466d; }
+.institute-admin-site .sidebar-group { margin: 1.25rem 0 .35rem; }
+.institute-admin-site .sidebar-logout { border: 0; background: transparent; color: #d7e0f0; text-align: left; }
+.institute-admin-site .sidebar-anchor { scroll-margin-top: 6rem; }
 .institute-admin-site .dashboard-stat { border-color: #d7e3f5; background: #f7faff; }
 .institute-admin-site .dashboard-stats > :nth-child(2) .dashboard-stat { border-color: #cfe7dd; background: #f2faf6; }
 .institute-admin-site .dashboard-stats > :nth-child(3) .dashboard-stat { border-color: #f0e2cf; background: #fff9f0; }

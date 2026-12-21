@@ -73,6 +73,13 @@ class ManageStudents extends Component
         Gate::authorize('viewAny', Student::class);
     }
 
+    public function mount(): void
+    {
+        if (request()->query('create') === '1') {
+            $this->create();
+        }
+    }
+
     private function studentsQuery(): Builder
     {
         return Student::query()->where('institute_id', auth()->user()->institute_id);

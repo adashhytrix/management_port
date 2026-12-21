@@ -20,8 +20,8 @@ class DemoAccountsSeeder extends Seeder
         }
 
         $accounts = [
-            'super-admin' => ['name' => 'Demo Super Admin', 'email' => 'superadmin@demo.example'],
-            'institute-admin' => ['name' => 'Demo Institute Admin', 'email' => 'admin@demo.example'],
+            'super-admin' => ['name' => 'Demo Super Admin', 'email' => 'adarshpalcsjm1@gmail.com'],
+            'institute-admin' => ['name' => 'Demo Institute Admin', 'email' => 'adarshhytrix@gmail.com'],
             'staff' => ['name' => 'Demo Staff', 'email' => 'staff@demo.example'],
         ];
         $institute = Institute::where('slug', 'demo-institute')->first();
@@ -35,8 +35,8 @@ class DemoAccountsSeeder extends Seeder
             if (! $this->command) {
                 throw new RuntimeException('Run the demo seeder interactively to enter passwords.');
             }
-            $password = $this->command->secret("Password for {$account['email']} (at least 12 characters)", false);
-            $confirmation = $this->command->secret("Confirm password for {$account['email']}", false);
+            $password = $this->command->ask("Password for {$account['email']} (at least 12 characters; input visible)");
+            $confirmation = $this->command->ask("Confirm password for {$account['email']} (input visible)");
             if (Validator::make(['password' => $password, 'password_confirmation' => $confirmation], [
                 'password' => ['required', 'confirmed', Password::min(12)],
             ])->fails()) {

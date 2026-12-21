@@ -13,7 +13,7 @@
         </tbody></x-table>
         <div class="mt-3">{{ $students->links() }}</div>
     </x-card>
-    <x-card title="Payment receipts">
+    <x-card title="Payment receipts" id="payment-receipts" class="sidebar-anchor">
         <p class="small text-muted-portal">Receipts use current names; voided payments are marked void. Downloaded copies cannot update when a payment is later voided.</p>
         <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">Fee</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
             @forelse ($payments as $payment)
