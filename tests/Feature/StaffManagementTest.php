@@ -43,6 +43,8 @@ class StaffManagementTest extends TestCase
 
     public function test_admin_can_create_edit_and_deactivate_their_staff(): void
     {
+        Livewire::actingAs($this->admin)->test(ManageStaff::class)
+            ->assertSee('Add first staff member');
         $this->actingAs($this->admin)->get(route('institute-admin.staff'))->assertOk();
         Livewire::actingAs($this->admin)->test(ManageStaff::class)
             ->call('create')->set('name', 'First Employee')->set('email', 'staff@example.test')

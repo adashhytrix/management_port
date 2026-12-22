@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StudentFee extends Model
 {
+    use BelongsToOrganization;
     protected $fillable = ['student_id', 'fee_structure_id', 'created_by', 'fee_name', 'amount_cents', 'currency', 'due_on', 'request_token'];
 
     protected function casts(): array

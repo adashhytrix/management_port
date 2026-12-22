@@ -6,6 +6,8 @@ use App\Livewire\Auth\Register;
 use App\Livewire\InstituteAdmin\InstituteProfile;
 use App\Livewire\InstituteAdmin\InstituteSettings;
 use App\Livewire\SuperAdmin\ManageInstitutes;
+use App\Livewire\SuperAdmin\ManagePlatformSettings;
+use App\Models\PlatformSetting;
 use App\Models\Institute;
 use App\Models\Role;
 use App\Models\User;
@@ -13,6 +15,8 @@ use Carbon\Carbon;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -105,15 +109,38 @@ class InstituteManagementTest extends TestCase
         config(['app.timezone' => 'UTC']);
         $this->travelTo(Carbon::parse('2026-04-15 12:00:00', 'UTC'));
         $this->own->update(['timezone' => 'America/Los_Angeles']);
-        foreach (['2026-03-01 07:59:59', '2026-03-01 08:00:00', '2026-04-01 06:59:59', '2026-04-01 07:00:00'] as $date) {
-            $this->user('staff', $this->own, ['created_at' => $date]);
+        $student = $this->own->students()->create(['name' => 'Timezone Student']);
+        $structure = $this->own->feeStructures()->create([
+            'name' => 'Timezone Fee', 'currency' => 'USD', 'amount_cents' => 10000,
+        ]);
+        foreach (['2026-02-28', '2026-03-01', '2026-03-31', '2026-04-01'] as $index => $paidOn) {
+            $fee = $this->own->studentFees()->create([
+                'student_id' => $student->id,
+                'fee_structure_id' => $structure->id,
+                'created_by' => $this->admin->id,
+                'fee_name' => 'Timezone Fee',
+                'currency' => 'USD',
+                'amount_cents' => 10000,
+                'due_on' => $paidOn,
+                'request_token' => (string) \Illuminate\Support\Str::uuid(),
+            ]);
+            $payment = $fee->payments()->make([
+                'created_by' => $this->admin->id,
+                'amount_cents' => ($index + 1) * 100,
+                'paid_on' => $paidOn,
+                'method' => 'cash',
+                'request_token' => (string) \Illuminate\Support\Str::uuid(),
+            ]);
+            $payment->institute_id = $this->own->id;
+            $payment->save();
         }
+        $this->own->update(['currency' => 'USD']);
 
         $this->actingAs($this->admin->fresh())->get(route('institute-admin.dashboard'))
             ->assertOk()->assertViewHas('dashboardTimezone', 'America/Los_Angeles')
             ->assertViewHas('trend', [
                 'labels' => ['Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026'],
-                'values' => [0, 0, 0, 1, 2, 1],
+                'values' => [0, 0, 0, 0, 2, 4],
             ])
             ->assertSee('Feb 28, 2026')->assertSee('Mar 31, 2026');
     }
@@ -133,6 +160,77 @@ class InstituteManagementTest extends TestCase
         $this->actingAs($this->admin->fresh())->get(route('institute-admin.profile'))->assertOk();
     }
 
+    public function test_super_admin_can_create_an_institute_and_administrator(): void
+    {
+        $component = Livewire::actingAs($this->super)->test(ManageInstitutes::class)
+            ->call('create')
+            ->assertSet('showForm', true)
+            ->set('institute', 'New Academy')
+            ->set('type', 'coaching')
+            ->set('name', 'New Admin')
+            ->set('email', 'new-admin@example.test')
+            ->set('password', 'secure-password-123')
+            ->set('password_confirmation', 'secure-password-123')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('showForm', false)
+            ->assertSee('Institute and administrator created.');
+
+        $institute = Institute::where('name', 'New Academy')->firstOrFail();
+        $this->assertDatabaseHas('users', [
+            'name' => 'New Admin',
+            'email' => 'new-admin@example.test',
+            'institute_id' => $institute->id,
+            'role_id' => Role::where('slug', 'institute-admin')->value('id'),
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_super_admin_can_edit_basic_institute_details(): void
+    {
+        Livewire::actingAs($this->super)->test(ManageInstitutes::class)
+            ->call('edit', $this->own->id)
+            ->assertSet('editingId', $this->own->id)
+            ->set('editName', 'Updated Institute')
+            ->set('editType', 'coaching')
+            ->set('editContactEmail', 'contact@example.test')
+            ->set('editPhone', '+91 5555555555')
+            ->set('editWebsite', 'https://example.test')
+            ->set('editAddress', 'Main Street')
+            ->set('editTimezone', 'Asia/Kolkata')
+            ->set('editCurrency', 'INR')
+            ->set('editActive', false)
+            ->call('saveEdit')
+            ->assertHasNoErrors()
+            ->assertSet('editingId', null)
+            ->assertSee('Institute details updated.');
+
+        $this->assertDatabaseHas('institutes', [
+            'id' => $this->own->id,
+            'name' => 'Updated Institute',
+            'type' => 'coaching',
+            'contact_email' => 'contact@example.test',
+            'timezone' => 'Asia/Kolkata',
+            'currency' => 'INR',
+            'is_active' => false,
+        ]);
+    }
+
+    public function test_super_admin_can_filter_institutes_by_status(): void
+    {
+        $this->own->update(['is_active' => false]);
+
+        $this->actingAs($this->super)->get(route('super-admin.institutes', ['status' => 'active']))
+            ->assertOk()
+            ->assertSee('Other Institute')
+            ->assertDontSee('Own Institute');
+
+        $this->actingAs($this->super)->get(route('super-admin.institutes', ['status' => 'inactive']))
+            ->assertOk()
+            ->assertSee('Own Institute')
+            ->assertDontSee('Other Institute');
+    }
+
     public function test_institute_management_is_restricted_by_role(): void
     {
         $staff = $this->user('staff', $this->own);
@@ -143,5 +241,90 @@ class InstituteManagementTest extends TestCase
         Livewire::actingAs($staff)->test(InstituteProfile::class)->assertForbidden();
         Livewire::actingAs($staff)->test(InstituteSettings::class)->assertForbidden();
         Livewire::actingAs($this->admin)->test(ManageInstitutes::class)->assertForbidden();
+
+        foreach (['super-admin.users', 'super-admin.subscriptions', 'super-admin.audit-logs', 'super-admin.settings'] as $route) {
+            $this->actingAs($this->admin)->get(route($route))->assertForbidden();
+        }
+    }
+
+    public function test_super_admin_can_update_and_restore_platform_settings(): void
+    {
+        $component = Livewire::actingAs($this->super)->test(ManagePlatformSettings::class)
+            ->set('brand_name', 'Managed InstituteFlow')
+            ->set('brand_official_url', 'https://managed.example.test')
+            ->set('brand_whatsapp', '+919876543210')
+            ->set('mail_host', 'smtp.example.test')
+            ->set('mail_port', 587)
+            ->set('mail_username', 'mailer')
+            ->set('mail_password', 'secret-password')
+            ->set('mail_scheme', 'smtp')
+            ->set('mail_require_tls', true)
+            ->set('mail_from_address', 'noreply@example.test')
+            ->set('mail_from_name', 'Managed InstituteFlow')
+            ->set('razorpay_enabled', true)
+            ->set('razorpay_key_id', 'rzp_test_123')
+            ->set('razorpay_key_secret', 'razorpay-secret')
+            ->set('razorpay_webhook_secret', 'webhook-secret');
+        $component->call('saveBranding')->assertHasNoErrors();
+        $component->call('saveMail')
+            ->assertHasNoErrors()
+            ->assertSee('Email / SMTP settings saved.');
+        $component->call('saveRazorpay')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('platform_settings', ['key' => 'brand_name', 'updated_by' => $this->super->id]);
+        $this->assertNotSame('secret-password', PlatformSetting::where('key', 'mail_password')->firstOrFail()->getRawOriginal('value'));
+        $this->assertSame('Managed InstituteFlow', PlatformSetting::where('key', 'brand_name')->firstOrFail()->value);
+        $this->assertSame('https://managed.example.test', PlatformSetting::where('key', 'brand_official_url')->firstOrFail()->value);
+        $this->assertSame('+919876543210', PlatformSetting::where('key', 'brand_whatsapp')->firstOrFail()->value);
+
+        Livewire::actingAs($this->super)->test(ManagePlatformSettings::class)
+            ->call('restoreDefaults')
+            ->assertRedirect(route('super-admin.settings'));
+        $this->assertDatabaseCount('platform_settings', 0);
+    }
+
+    public function test_platform_settings_are_restricted_to_super_admin(): void
+    {
+        Livewire::actingAs($this->admin)->test(ManagePlatformSettings::class)->assertForbidden();
+    }
+
+    public function test_platform_setting_forms_validate_only_their_own_section(): void
+    {
+        $component = Livewire::actingAs($this->super)->test(ManagePlatformSettings::class)
+            ->set('mail_host', '')
+            ->set('brand_name', 'Independent Brand')
+            ->call('saveBranding')
+            ->assertHasNoErrors()
+            ->assertSee('Branding settings saved.');
+
+        $component->set('whatsapp_enabled', true)
+            ->set('whatsapp_api_version', 'v24.0')
+            ->set('whatsapp_phone_number_id', '123456')
+            ->set('whatsapp_token', 'test-token')
+            ->set('whatsapp_allowed_templates', 'invalid template')
+            ->call('saveWhatsApp')
+            ->assertHasErrors(['whatsapp_allowed_templates']);
+    }
+
+    public function test_super_admin_can_upload_and_remove_brand_assets(): void
+    {
+        Storage::fake('public');
+
+        $component = Livewire::actingAs($this->super)->test(ManagePlatformSettings::class)
+            ->set('brand_name', 'Branded Platform')
+            ->set('brand_logo_upload', UploadedFile::fake()->image('logo.png', 200, 200))
+            ->set('brand_favicon_upload', UploadedFile::fake()->image('favicon.png', 64, 64))
+            ->call('saveBranding')
+            ->assertHasNoErrors();
+
+        $logo = PlatformSetting::where('key', 'brand_logo')->firstOrFail()->value;
+        $favicon = PlatformSetting::where('key', 'brand_favicon')->firstOrFail()->value;
+        Storage::disk('public')->assertExists(substr($logo, strlen('storage/')));
+        Storage::disk('public')->assertExists(substr($favicon, strlen('storage/')));
+
+        $component->call('removeBrandAsset', 'brand_logo');
+        $this->assertDatabaseMissing('platform_settings', ['key' => 'brand_logo']);
+        Storage::disk('public')->assertMissing(substr($logo, strlen('storage/')));
     }
 }

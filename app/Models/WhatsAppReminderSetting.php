@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhatsAppReminderSetting extends Model
 {
+    use BelongsToOrganization;
     protected $table = 'whatsapp_reminder_settings';
 
     protected $fillable = ['whatsapp_template_id', 'hour', 'enabled'];

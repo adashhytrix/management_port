@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MembershipPlan extends Model
 {
+    use BelongsToOrganization;
     protected $fillable = ['name', 'duration_days', 'price', 'currency'];
 
     protected function casts(): array

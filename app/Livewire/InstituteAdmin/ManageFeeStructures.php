@@ -27,6 +27,8 @@ class ManageFeeStructures extends Component
 
     public string $amount = '';
 
+    public string $newCurrency = '';
+
     public function boot(): void
     {
         Gate::authorize('viewAny', FeeStructure::class);
@@ -42,6 +44,16 @@ class ManageFeeStructures extends Component
         Gate::authorize('create', FeeStructure::class);
         $this->resetForm();
         $this->showForm = true;
+    }
+
+    public function saveCurrency(): void
+    {
+        $this->newCurrency = strtoupper(trim($this->newCurrency));
+        $data = $this->validate([
+            'newCurrency' => ['required', 'regex:/^[A-Z]{3}$/'],
+        ], ['newCurrency.regex' => 'Enter a three-letter currency code.']);
+        auth()->user()->institute()->firstOrFail()->update(['currency' => $data['newCurrency']]);
+        session()->flash('structure_status', 'Institute currency set to '.$data['newCurrency'].'.');
     }
 
     public function edit(int $id): void

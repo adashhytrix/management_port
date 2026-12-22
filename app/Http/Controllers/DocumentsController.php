@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\FeePayment;
 use App\Models\Student;
+use App\Services\OperationalEvents;
+use Illuminate\Support\Str;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Response;
@@ -42,7 +44,7 @@ class DocumentsController extends Controller
         ]);
     }
 
-    public function receipt(int $id): Response
+    public function receipt(int $id, OperationalEvents $events): Response
     {
         Gate::authorize('view-documents');
         $institute = auth()->user()->institute;
@@ -66,6 +68,12 @@ class DocumentsController extends Controller
         ])->render(), 'UTF-8');
         $pdf->setPaper('a4');
         $pdf->render();
+        $student = $payment->studentFee->student;
+        $events->record('receipt.generated.'.$payment->id.'.'.Str::uuid(), 'receipt.generated', $payment, [
+            'payment_id' => $payment->id,
+            'student_id' => $student->id,
+            'format' => 'pdf',
+        ]);
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',

@@ -88,6 +88,12 @@ class CoursesAndMembershipsTest extends TestCase
     {
         $student = $this->own->students()->create(['name' => 'Member']);
         Livewire::actingAs($this->admin)->test(ManageMembershipPlans::class)->call('create')
+            ->assertSee('30 days')
+            ->assertSee('Monthly')
+            ->assertSee('90 days')
+            ->assertSee('Quarterly')
+            ->assertSee('365 days')
+            ->assertSee('Yearly')
             ->set('name', 'Monthly')->set('duration_days', '30')->set('price', '29.99')
             ->call('save')->assertHasNoErrors();
         $plan = $this->own->membershipPlans()->firstOrFail();
@@ -199,6 +205,7 @@ class CoursesAndMembershipsTest extends TestCase
         foreach (['courses', 'batches', 'membership-plans', 'memberships'] as $route) {
             $this->actingAs($this->admin)->get(route('institute-admin.'.$route))->assertOk();
         }
+
         $response = $this->actingAs($this->admin)->get(route('institute-admin.memberships'))->assertOk();
         preg_match('/wire:snapshot="([^"]+)"/', $response->getContent(), $matches);
         $this->assertArrayHasKey(1, $matches);
@@ -211,5 +218,16 @@ class CoursesAndMembershipsTest extends TestCase
                     'calls' => [],
                 ]],
             ])->assertForbidden();
+    }
+
+    public function test_membership_plan_currency_can_be_set_inline(): void
+    {
+        $this->own->update(['currency' => null]);
+        Livewire::actingAs($this->admin)->test(ManageMembershipPlans::class)
+            ->set('newCurrency', 'usd')
+            ->call('saveCurrency')
+            ->assertHasNoErrors()
+            ->assertSee('Institute currency set to USD.');
+        $this->assertSame('USD', $this->own->fresh()->currency);
     }
 }

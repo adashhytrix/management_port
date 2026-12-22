@@ -22,7 +22,7 @@
         </div>
         <form wire:submit="save">
             <x-table>
-                <thead><tr><th scope="col">Student / member</th><th scope="col">Attendance</th></tr></thead>
+                <thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Attendance</th></tr></thead>
                 <tbody>
                     @forelse ($roster as $student)
                         <tr wire:key="attendance-{{ $student['id'] }}">

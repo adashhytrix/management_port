@@ -14,6 +14,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class StudentManagementTest extends TestCase
@@ -64,7 +67,8 @@ class StudentManagementTest extends TestCase
             ->assertOk()->assertDontSee('id="student-form"', false);
 
         $this->actingAs($this->admin)->get(route('institute-admin.students', ['create' => 1]))
-            ->assertOk()->assertSee('id="student-form"', false)->assertSee('Full name');
+            ->assertOk()->assertSee('id="student-form"', false)->assertSee('Full name')
+            ->assertSee('Add Student');
     }
 
     public function test_admin_can_create_update_and_soft_delete_student_with_private_photo(): void
@@ -124,6 +128,7 @@ class StudentManagementTest extends TestCase
         for ($i = 0; $i < 12; $i++) {
             $this->institute->students()->create(['name' => sprintf('Student %02d', $i), 'email' => "person{$i}@example.test", 'phone' => "555-{$i}"]);
         }
+
         $this->other->students()->create(['name' => 'Other Secret', 'email' => 'secret@example.test']);
         Livewire::actingAs($this->admin)->test(ManageStudents::class)
             ->assertSee('Student 00')->assertDontSee('Student 10')->assertDontSee('Other Secret')
@@ -132,6 +137,61 @@ class StudentManagementTest extends TestCase
             ->set('search', '555-4')->assertSee('Student 04')->assertDontSee('Student 03')
             ->set('search', 'Student 05')->assertSee('Student 05')
             ->set('search', '%')->assertDontSee('Student 05');
+    }
+
+    public function test_student_register_import_is_atomic_and_exportable_as_csv_or_excel(): void
+    {
+        $valid = UploadedFile::fake()->createWithContent('students.csv', implode("\n", [
+            'name,date_of_birth,email,phone,guardian_name',
+            'Mira Student,2011-05-12,mira@example.test,555-100,Meera Parent',
+            'Noah Student,2010-02-20,noah@example.test,555-200,Nina Parent',
+        ]));
+
+        Livewire::actingAs($this->admin)->test(ManageStudents::class)
+            ->set('importFile', $valid)
+            ->call('importStudents')
+            ->assertHasNoErrors()
+            ->assertSee('2 student/member records imported successfully');
+
+        $this->assertDatabaseHas('students', [
+            'institute_id' => $this->institute->id,
+            'name' => 'Mira Student',
+            'email' => 'mira@example.test',
+        ]);
+
+        $workbook = new Spreadsheet;
+        $workbook->getActiveSheet()
+            ->fromArray([['name', 'email'], ['Excel Student', 'excel@example.test']]);
+        $excelPath = $this->storagePath.'/excel-students.xlsx';
+        (new Xlsx($workbook))->save($excelPath);
+        $workbook->disconnectWorksheets();
+        Livewire::actingAs($this->admin)->test(ManageStudents::class)
+            ->set('importFile', UploadedFile::fake()->createWithContent('excel-students.xlsx', file_get_contents($excelPath)))
+            ->call('importStudents')
+            ->assertHasNoErrors();
+        $this->assertDatabaseHas('students', ['name' => 'Excel Student', 'email' => 'excel@example.test']);
+
+        $invalid = UploadedFile::fake()->createWithContent('students.csv', implode("\n", [
+            'name,email',
+            'Valid Student,valid@example.test',
+            'Invalid Student,not-an-email',
+        ]));
+        Livewire::actingAs($this->admin)->test(ManageStudents::class)
+            ->set('importFile', $invalid)
+            ->call('importStudents')
+            ->assertHasErrors(['importFile']);
+        $this->assertDatabaseMissing('students', ['name' => 'Valid Student']);
+
+        foreach (['csv', 'xlsx'] as $format) {
+            $response = $this->actingAs($this->admin)
+                ->get(route('institute-admin.students.export', ['format' => $format]))
+                ->assertOk()
+                ->assertDownload("student-register-".now()->format('Y-m-d').".{$format}");
+            $file = $response->baseResponse->getFile();
+            $rows = IOFactory::load($file->getPathname())->getActiveSheet()->toArray();
+            $this->assertSame('name', $rows[0][0]);
+            $this->assertContains('Mira Student', array_column($rows, 0));
+        }
     }
 
     public function test_cross_tenant_access_and_other_roles_are_denied(): void

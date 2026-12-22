@@ -6,7 +6,7 @@
         </form>
         <p class="small text-muted-portal">Totals for {{ $reportMonth }} include only recorded attendance. Unmarked days are not counted.</p>
         <x-table>
-            <thead><tr><th scope="col">Student / member</th><th scope="col">Present</th><th scope="col">Absent</th><th scope="col">Leave</th></tr></thead>
+            <thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Present</th><th scope="col">Absent</th><th scope="col">Leave</th></tr></thead>
             <tbody>
                 @forelse ($students as $student)
                     <tr wire:key="report-{{ $student->id }}">

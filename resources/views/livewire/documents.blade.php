@@ -5,7 +5,7 @@
     </div>
     <x-card title="Printable ID cards" class="mb-4">
         <p class="small text-muted-portal">Cards use current student and institute information and are available for active records only.</p>
-        <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">ID</th><th scope="col">Action</th></tr></thead><tbody>
+        <x-table><thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">ID</th><th scope="col">Action</th></tr></thead><tbody>
             @forelse ($students as $student)
                 <tr wire:key="document-student-{{ $student->id }}"><td>{{ $student->name }}</td><td>{{ $student->id }}</td>
                     <td><a class="btn btn-sm btn-outline-primary" href="{{ route('documents.card', $student->id) }}" target="_blank" rel="noopener">Open printable card</a></td></tr>
@@ -15,7 +15,7 @@
     </x-card>
     <x-card title="Payment receipts" id="payment-receipts" class="sidebar-anchor">
         <p class="small text-muted-portal">Receipts use current names; voided payments are marked void. Downloaded copies cannot update when a payment is later voided.</p>
-        <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">Fee</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
+        <x-table><thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Fee</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
             @forelse ($payments as $payment)
                 <tr wire:key="document-payment-{{ $payment->id }}">
                     <td>{{ $payment->studentFee->student->name }} @if($payment->studentFee->student->trashed()) <span class="badge text-bg-secondary">Deleted</span> @endif</td>

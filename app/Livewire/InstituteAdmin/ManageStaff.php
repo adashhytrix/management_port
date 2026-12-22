@@ -3,6 +3,7 @@
 namespace App\Livewire\InstituteAdmin;
 
 use App\Models\Role;
+use App\Models\StaffInvitation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,12 @@ class ManageStaff extends Component
     public string $password = '';
 
     public string $password_confirmation = '';
+
+    public string $invite_name = '';
+
+    public string $invite_email = '';
+
+    public ?string $latestInviteUrl = null;
 
     public function boot(): void
     {
@@ -116,11 +123,40 @@ class ManageStaff extends Component
             if (! $active) {
                 $staff->remember_token = Str::random(60);
                 DB::table('password_reset_tokens')->where('email', $staff->email)->delete();
+                DB::table('sessions')->where('user_id', $staff->id)->delete();
             }
             $staff->save();
         });
 
         session()->flash('staff_status', $active ? 'Staff account activated.' : 'Staff account deactivated.');
+    }
+
+    public function invite(): void
+    {
+        $data = $this->validate([
+            'invite_name' => ['required', 'string', 'max:255'],
+            'invite_email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+        ]);
+        $token = Str::random(48);
+        StaffInvitation::query()->where('email', strtolower($data['invite_email']))
+            ->whereNull('accepted_at')->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        StaffInvitation::create([
+            'organization_id' => auth()->user()->institute_id,
+            'name' => trim($data['invite_name']),
+            'email' => strtolower(trim($data['invite_email'])),
+            'token_hash' => hash('sha256', $token),
+            'invited_by' => auth()->id(),
+            'expires_at' => now()->addHours(48),
+        ]);
+        $this->latestInviteUrl = route('staff.invitation.accept', ['token' => $token]);
+        $this->reset(['invite_name', 'invite_email']);
+        session()->flash('staff_status', 'Invitation created. Copy the one-time link before leaving this page.');
+    }
+
+    public function revokeInvitation(int $id): void
+    {
+        StaffInvitation::query()->findOrFail($id)->update(['revoked_at' => now()]);
+        session()->flash('staff_status', 'Invitation revoked.');
     }
 
     private function resetForm(): void
@@ -133,6 +169,7 @@ class ManageStaff extends Component
     {
         return view('livewire.institute-admin.manage-staff', [
             'staffMembers' => $this->staffQuery()->orderBy('name')->orderBy('id')->paginate(10),
+            'invitations' => StaffInvitation::query()->whereNull('accepted_at')->latest('id')->get(),
         ]);
     }
 }

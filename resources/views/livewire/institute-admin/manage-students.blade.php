@@ -1,11 +1,28 @@
+@php
+    $memberLabel = auth()->user()->institute->memberLabel();
+    $memberSingular = Str::singular($memberLabel);
+@endphp
 <div>
     @if (session('student_status')) <div class="alert alert-success" role="status">{{ session('student_status') }}</div> @endif
     @if (session('student_warning')) <div class="alert alert-warning" role="alert">{{ session('student_warning') }}</div> @endif
-    <div class="d-flex justify-content-end mb-3">
-        <button type="button" class="btn btn-primary" wire:click="create"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Add student / member</button>
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+        <button type="button" class="btn btn-outline-secondary" wire:click="$toggle('showImportForm')"><i class="bi bi-file-earmark-arrow-up me-2" aria-hidden="true"></i>Import CSV / Excel</button>
+        <a class="btn btn-outline-secondary" href="{{ route('institute-admin.students.export', ['format' => 'xlsx']) }}"><i class="bi bi-file-earmark-excel me-2" aria-hidden="true"></i>Export Excel</a>
+        <a class="btn btn-outline-secondary" href="{{ route('institute-admin.students.export', ['format' => 'csv']) }}"><i class="bi bi-download me-2" aria-hidden="true"></i>Export CSV</a>
+        <button type="button" class="btn btn-primary" wire:click="create"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Add {{ Str::lower($memberSingular) }}</button>
     </div>
+    <x-card title="Import from your register" class="mb-4" x-show="$wire.showImportForm" x-cloak>
+        <p class="text-muted-portal mb-3">Upload a CSV, XLS, or XLSX file. Required column: <code>name</code>. Optional columns: date of birth, email, phone, address, and guardian details. The first row must contain column names.</p>
+        <form wire:submit="importStudents">
+            <div class="row align-items-end g-3">
+                <div class="col-lg-8"><x-form-input name="importFile" label="Register file (up to 5 MB)" type="file" wire:model="importFile" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required /></div>
+                <div class="col-lg-4"><button class="btn btn-primary w-100" type="submit" wire:loading.attr="disabled" wire:target="importStudents,importFile">Validate &amp; import</button></div>
+            </div>
+        </form>
+        <p class="small text-muted-portal mt-3 mb-0"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Imports are all-or-nothing: if any row is invalid, no records are added. Export an empty register as a ready-to-use template.</p>
+    </x-card>
     @if ($showForm)
-        <x-card :title="$editingId ? 'Edit student / member' : 'Add student / member'" id="student-form" class="mb-4 sidebar-anchor">
+        <x-card :title="$editingId ? 'Edit '.Str::lower($memberSingular) : 'Add '.Str::lower($memberSingular)" id="student-form" class="mb-4 sidebar-anchor">
             <form wire:submit="save">
                 <div class="row">
                     <div class="col-md-6"><x-form-input name="name" label="Full name" wire:model="name" maxlength="255" required /></div>
@@ -49,7 +66,7 @@
             </form>
         </x-card>
     @endif
-    <x-card title="Students / members">
+    <x-card :title="$memberLabel">
         <div class="mb-3">
             <label for="student-search" class="form-label fw-semibold small">Search by name, email or phone</label>
             <input id="student-search" type="search" class="form-control" wire:model.live.debounce.300ms="search" maxlength="255">

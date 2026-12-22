@@ -210,7 +210,7 @@ class FeeManagementTest extends TestCase
         Livewire::actingAs($this->admin->fresh())->test(ManageFees::class)->call('selectFee', $fee->id)
             ->set('payment_amount', '1.001')->set('paid_on', '2027-01-11')->set('method', 'invalid')
             ->call('recordPayment')->assertHasErrors(['payment_amount', 'paid_on', 'method']);
-        $this->assertSame(1, FeePayment::count());
+        $this->assertDatabaseCount('fee_payments', 1);
         $ownStudent->delete();
         Livewire::actingAs($this->admin->fresh())->test(ManageFees::class)
             ->set('student_id', (string) $ownStudent->id)->set('fee_structure_id', (string) $ownStructure->id)
@@ -266,5 +266,16 @@ class FeeManagementTest extends TestCase
         $payment['components'][0]['updates']['payment_amount'] = '9.00';
         $this->withHeader('X-Livewire', 'true')->postJson('/livewire/update', $payment)->assertOk()->assertSee('already used');
         $this->assertDatabaseCount('fee_payments', 1);
+    }
+
+    public function test_fee_structure_currency_can_be_set_inline(): void
+    {
+        $this->own->update(['currency' => null]);
+        Livewire::actingAs($this->admin)->test(ManageFeeStructures::class)
+            ->set('newCurrency', 'inr')
+            ->call('saveCurrency')
+            ->assertHasNoErrors()
+            ->assertSee('Institute currency set to INR.');
+        $this->assertSame('INR', $this->own->fresh()->currency);
     }
 }

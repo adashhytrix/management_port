@@ -17,6 +17,12 @@ class Inquiries extends Component
         abort_unless(auth()->user()?->canAccessArea('super-admin'), 403);
     }
 
+    public function markContacted(int $id): void
+    {
+        ContactInquiry::query()->findOrFail($id)->update(['status' => 'contacted']);
+        session()->flash('inquiry_status', 'Inquiry marked as contacted.');
+    }
+
     public function render()
     {
         return view('livewire.super-admin.inquiries', [

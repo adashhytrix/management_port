@@ -4,9 +4,9 @@
         <form wire:submit="assign">
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label class="form-label fw-semibold small" for="student_id">Student / member</label>
+                    <label class="form-label fw-semibold small" for="student_id">{{ auth()->user()->institute->memberLabel(false) }}</label>
                     <select id="student_id" class="form-select @error('student_id') is-invalid @enderror" wire:model="student_id" required>
-                        <option value="">Select a student / member</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
+                        <option value="">Select a {{ Str::lower(auth()->user()->institute->memberLabel(false)) }}</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
                     </select>
                     @error('student_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
@@ -46,8 +46,8 @@
                 · Paid {{ \App\Support\Money::format($selectedPaid) }}
                 · @if($selectedFee->voided_at) Voided @else Outstanding {{ \App\Support\Money::format($selectedBalance) }} @endif
             </p>
-            <p class="small text-muted-portal">Assigned by {{ $selectedFee->creator->name }} at {{ $selectedFee->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}.
-                @if($selectedFee->voided_at) Voided by {{ $selectedFee->voider->name }} at {{ $selectedFee->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}: {{ $selectedFee->void_reason }} @endif
+            <p class="small text-muted-portal">Assigned by {{ $selectedFee->creator->displayName() }} at {{ $selectedFee->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}.
+                @if($selectedFee->voided_at) Voided by {{ $selectedFee->voider->displayName() }} at {{ $selectedFee->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}: {{ $selectedFee->void_reason }} @endif
             </p>
             @if (! $selectedFee->voided_at && $selectedBalance > 0)
                 <form wire:submit="recordPayment" class="border rounded p-3 mb-4">
@@ -81,8 +81,8 @@
                     <tr wire:key="payment-{{ $payment->id }}">
                         <td>{{ $payment->paid_on->format('Y-m-d') }}</td><td>{{ $selectedFee->currency }} {{ \App\Support\Money::format($payment->amount_cents) }}</td>
                         <td>{{ str_replace('_', ' ', ucfirst($payment->method)) }}@if($payment->reference) — {{ $payment->reference }} @endif</td>
-                        <td>{{ $payment->creator->name }}<small class="d-block">{{ $payment->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}</small></td>
-                        <td>@if($payment->voided_at) Voided by {{ $payment->voider->name }} at {{ $payment->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}: {{ $payment->void_reason }} @else Recorded @endif</td>
+                        <td>{{ $payment->creator->displayName() }}<small class="d-block">{{ $payment->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}</small></td>
+                        <td>@if($payment->voided_at) Voided by {{ $payment->voider->displayName() }} at {{ $payment->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}: {{ $payment->void_reason }} @else Recorded @endif</td>
                         <td><a class="btn btn-sm btn-outline-secondary" href="{{ route('documents.receipt', $payment->id) }}">PDF receipt</a> @if(! $payment->voided_at && ! $selectedFee->voided_at)<button type="button" class="btn btn-sm btn-outline-danger" wire:click="startVoidPayment({{ $payment->id }})">Void</button>@endif</td>
                     </tr>
                 @empty <tr><td colspan="6" class="text-muted-portal">No payment records yet.</td></tr> @endforelse
@@ -98,7 +98,7 @@
                 <option value="all">All</option><option value="outstanding">Outstanding</option><option value="overdue">Overdue</option><option value="paid">Paid</option><option value="void">Voided</option>
             </select>
         </div>
-        <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">Fee</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
+        <x-table><thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Fee</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
             @forelse ($fees as $fee)
                 @php
                     $paid = (int) ($fee->paid_cents ?? 0);
@@ -112,7 +112,7 @@
                     <td>{{ $fee->currency }} {{ \App\Support\Money::format($fee->amount_cents) }}</td>
                     <td>{{ $fee->currency }} {{ \App\Support\Money::format($paid) }}</td>
                     <td>@if($fee->voided_at) — @else {{ $fee->currency }} {{ \App\Support\Money::format($balance) }} @endif</td>
-                    <td>{{ $status }} @if($fee->voided_at)<small class="d-block">By {{ $fee->voider->name }}: {{ $fee->void_reason }}</small>@endif</td>
+                    <td>{{ $status }} @if($fee->voided_at)<small class="d-block">By {{ $fee->voider->displayName() }}: {{ $fee->void_reason }}</small>@endif</td>
                     <td class="text-nowrap">
                         <button type="button" class="btn btn-sm btn-outline-primary" wire:click="selectFee({{ $fee->id }})">Payments</button>
                         @if(! $fee->voided_at)<button type="button" class="btn btn-sm btn-outline-danger" wire:click="startVoidFee({{ $fee->id }})">Void fee</button>@endif

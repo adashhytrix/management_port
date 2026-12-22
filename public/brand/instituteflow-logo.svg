@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="120" viewBox="0 0 520 120" role="img" aria-labelledby="title desc">
+  <title id="title">InstituteFlow logo</title>
+  <desc id="desc">A blue rounded mark showing connected institute operations beside the InstituteFlow name.</desc>
+  <rect width="96" height="96" x="8" y="12" rx="28" fill="#325bd4"/>
+  <path d="M34 35h20v20H34zM58 35h20v20H58zM34 59h20v20H34z" fill="#fff"/>
+  <path d="M61 68h13a7 7 0 0 0 7-7v-1" fill="none" stroke="#bff3df" stroke-width="7" stroke-linecap="round"/>
+  <path d="m73 54 8 6-6 8" fill="none" stroke="#bff3df" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="126" y="76" fill="#17243b" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700" letter-spacing="-2">InstituteFlow</text>
+</svg>

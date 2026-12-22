@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" href="{{ config('brand.favicon_url', asset(config('brand.favicon'))) }}">
+    <meta name="theme-color" content="#325bd4">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ID card - {{ $student->name }}</title>

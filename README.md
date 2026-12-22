@@ -147,6 +147,25 @@ History records accepted, failed, skipped, pending and unknown outcomes. Accepte
 
 History stores the recipient's last four digits, provider message ID and sanitized outcome, while the full number and current consent note are stored with the student. Define access, retention, backup and deletion procedures before production. Tests fake provider requests; a real send requires explicit platform and institute enablement and valid Meta credentials, and may incur charges.
 
+## Tenant guardrails, invites and operational hooks
+
+Tenant-owned application models automatically add the authenticated user's canonical `organization_id` scope. Existing `institute_id` relationships remain for schema compatibility and are kept in sync on model creation. Background commands that intentionally process every institute must use explicit organization filters; they do not inherit an authenticated user scope. Raw database writes must set and verify both identifiers.
+
+Staff invites contain a 48-character single-use token whose SHA-256 hash is stored. They expire after 48 hours, can be revoked, and never contain an initial password. Accepting an invite creates an active staff account in the invitation's organization. Deactivating staff rotates the remember token, removes password-reset tokens and deletes database sessions immediately; middleware continues to re-check active status and organization membership on every request.
+
+Role/access, fee structure, fee assignment, payment and void changes are appended to `audit_logs` with the actor, organization, affected entity and before/after values. These records are operational audit data, not an editable history. Avoid placing secrets or unbounded message bodies in audited fields.
+
+Payment, receipt and WhatsApp state transitions are persisted to an `operational_events` outbox with an idempotent `event_key`. Configure an HTTPS receiver and shared HMAC secret to have the scheduler deliver them:
+
+```dotenv
+OPERATIONAL_WEBHOOK_URL=
+OPERATIONAL_WEBHOOK_SECRET=
+```
+
+Deliveries send `Idempotency-Key` and an `X-Event-Signature` containing the HMAC-SHA256 of the raw JSON body. The receiver must verify the signature, durably record the event key, and acknowledge duplicate keys idempotently. Events stay pending after connection or non-2xx failures and are delivered by `php artisan webhooks:dispatch-operational`. Delivery status acknowledgements from Meta are not automatically ingested.
+
+Front-desk search uses organization-prefixed `search_key`, `normalized_phone`, and email indexes. Names and emails use prefix matching; phone input is normalized to digits and also uses prefix matching to retain index use.
+
 ## ID cards and PDF receipts
 
 Institute Admins and Staff can use **ID cards & receipts** to search their institute's students and payments. This grants Staff access to the names, photos and payment details needed for these documents, but not to the existing student or fee management pages. Institute Admins can also open a card from the student list or download a receipt from payment history. Super Admins and users from other institutes cannot access these documents.
@@ -360,3 +379,11 @@ php artisan test
 ```
 
 Tests require an in-memory SQLite database; the base test case refuses to run with another database or environment, including when a cached configuration exists. MySQL should also be migrated and tested on the target environment before deployment.
+
+
+
+key rzp_test_nXnlR2vCKCOpCb
+scret id   JfjUVywATB16KfVZFrND00NC
+
+
+

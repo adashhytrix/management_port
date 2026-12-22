@@ -23,7 +23,7 @@ class ManageSaasSubscription extends Component
 
     public function subscribe(int $id, RazorpayBilling $billing): void
     {
-        $plan = SaasPlan::where('enabled', true)->findOrFail($id);
+        $plan = SaasPlan::where('enabled', true)->where('billing_mode', 'razorpay')->findOrFail($id);
         if (! $billing->configured()) {
             throw ValidationException::withMessages(['subscription' => 'Online billing is disabled or not configured.']);
         }
@@ -107,7 +107,7 @@ class ManageSaasSubscription extends Component
     public function render(RazorpayBilling $billing)
     {
         return view('livewire.institute-admin.manage-saas-subscription', [
-            'plans' => SaasPlan::where('enabled', true)->orderBy('name')->get(),
+            'plans' => SaasPlan::where('enabled', true)->where('billing_mode', 'razorpay')->orderBy('name')->get(),
             'subscription' => SaasSubscription::where('institute_id', auth()->user()->institute_id)->with('plan')->latest('id')->first(),
             'configured' => $billing->configured(),
         ]);

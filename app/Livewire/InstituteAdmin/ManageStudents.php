@@ -3,6 +3,7 @@
 namespace App\Livewire\InstituteAdmin;
 
 use App\Models\Student;
+use App\Services\StudentSpreadsheet;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +37,8 @@ class ManageStudents extends Component
 
     public bool $showForm = false;
 
+    public bool $showImportForm = false;
+
     public string $search = '';
 
     public string $name = '';
@@ -65,6 +68,8 @@ class ManageStudents extends Component
     public string $whatsapp_consent_note = '';
 
     public $photo = null;
+
+    public $importFile = null;
 
     public bool $removePhoto = false;
 
@@ -194,6 +199,24 @@ class ManageStudents extends Component
         }
     }
 
+    public function importStudents(StudentSpreadsheet $spreadsheets): void
+    {
+        Gate::authorize('create', Student::class);
+        $this->validate([
+            'importFile' => ['required', 'file', 'extensions:csv,xls,xlsx', 'max:5120'],
+        ]);
+
+        $count = $spreadsheets->import(
+            $this->importFile->getRealPath(),
+            auth()->user()->institute,
+            $this->importFile->getClientOriginalExtension()
+        );
+        $this->importFile = null;
+        $this->resetPage();
+        $this->resetValidation();
+        session()->flash('student_status', "{$count} student/member records imported successfully.");
+    }
+
     private function consentChanges(?Student $student, ?string $number): array
     {
         if ($student && ($student->whatsapp_number !== $this->loadedWhatsappNumber
@@ -249,11 +272,16 @@ class ManageStudents extends Component
         $search = trim($this->search);
         $students = $this->studentsQuery()
             ->when($search !== '', function (Builder $query) use ($search) {
-                $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
-                $query->where(function (Builder $query) use ($term) {
-                    $query->whereRaw("name LIKE ? ESCAPE '!'", [$term])
-                        ->orWhereRaw("email LIKE ? ESCAPE '!'", [$term])
-                        ->orWhereRaw("phone LIKE ? ESCAPE '!'", [$term]);
+                $name = mb_strtolower(preg_replace('/\s+/u', ' ', $search));
+                $name = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $name);
+                $phone = preg_replace('/\D+/', '', $search);
+                $email = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+                $query->where(function (Builder $query) use ($name, $phone, $email) {
+                    $query->whereRaw("search_key LIKE ? ESCAPE '!'", [$name.'%'])
+                        ->orWhereRaw("email LIKE ? ESCAPE '!'", [$email.'%']);
+                    if (strlen($phone) >= 3) {
+                        $query->orWhere('normalized_phone', 'like', $phone.'%');
+                    }
                 });
             })
             ->orderBy('name')->orderBy('id')->paginate(10);

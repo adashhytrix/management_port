@@ -158,7 +158,10 @@ class ManageBatches extends Component
             if ($batch->students()->where('students.id', $student->id)->exists()) {
                 throw ValidationException::withMessages(['student_id' => 'This student/member is already assigned to the batch.']);
             }
-            $batch->students()->attach($student->id, ['institute_id' => auth()->user()->institute_id]);
+            $batch->students()->attach($student->id, [
+                'institute_id' => auth()->user()->institute_id,
+                'organization_id' => auth()->user()->organization_id ?? auth()->user()->institute_id,
+            ]);
         });
         $this->student_id = '';
         session()->flash('batch_status', 'Student/member assigned to batch.');

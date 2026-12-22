@@ -28,6 +28,8 @@ class ManageMembershipPlans extends Component
 
     public string $price = '';
 
+    public string $newCurrency = '';
+
     public function boot(): void
     {
         Gate::authorize('viewAny', MembershipPlan::class);
@@ -43,6 +45,16 @@ class ManageMembershipPlans extends Component
         Gate::authorize('create', MembershipPlan::class);
         $this->resetForm();
         $this->showForm = true;
+    }
+
+    public function saveCurrency(): void
+    {
+        $this->newCurrency = strtoupper(trim($this->newCurrency));
+        $data = $this->validate([
+            'newCurrency' => ['required', 'regex:/^[A-Z]{3}$/'],
+        ], ['newCurrency.regex' => 'Enter a three-letter currency code.']);
+        auth()->user()->institute()->firstOrFail()->update(['currency' => $data['newCurrency']]);
+        session()->flash('plan_status', 'Institute currency set to '.$data['newCurrency'].'.');
     }
 
     public function edit(int $id): void

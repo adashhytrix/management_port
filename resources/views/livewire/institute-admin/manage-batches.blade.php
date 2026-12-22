@@ -26,16 +26,16 @@
     @if ($selectedBatch)
         <x-card :title="'Assignments: '.$selectedBatch->name" class="mb-4">
             <form wire:submit="assign" class="mb-3">
-                <label for="batch_student_id" class="form-label fw-semibold small">Student / member</label>
+                <label for="batch_student_id" class="form-label fw-semibold small">{{ auth()->user()->institute->memberLabel(false) }}</label>
                 <div class="d-flex gap-2">
                     <select id="batch_student_id" class="form-select @error('student_id') is-invalid @enderror" wire:model="student_id" required>
-                        <option value="">Select a student / member</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
+                        <option value="">Select a {{ Str::lower(auth()->user()->institute->memberLabel(false)) }}</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
                     </select>
                     <button class="btn btn-primary text-nowrap" type="submit" wire:loading.attr="disabled">Assign</button>
                 </div>
                 @error('student_id') <div class="text-danger small mt-1" role="alert">{{ $message }}</div> @enderror
             </form>
-            <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">Action</th></tr></thead><tbody>
+            <x-table><thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Action</th></tr></thead><tbody>
                 @forelse ($assignedStudents as $student)
                     <tr wire:key="assigned-{{ $student->id }}"><td>{{ $student->name }} @if($student->trashed()) <span class="badge text-bg-secondary">Deleted</span> @endif</td>
                         <td><button type="button" class="btn btn-sm btn-outline-danger" wire:click="unassign({{ $student->id }})" wire:confirm="Remove this assignment?">Remove</button></td></tr>

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('reminders:send-due')->everyMinute()->withoutOverlapping(10);
+Schedule::command('webhooks:dispatch-operational')->everyMinute()->withoutOverlapping(10);

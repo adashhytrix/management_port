@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+    <link rel="icon" href="{{ config('brand.favicon_url', asset(config('brand.favicon'))) }}">
+    <meta name="theme-color" content="#325bd4">
     <meta charset="utf-8">
     <style>
         body { font-family: DejaVu Sans, sans-serif; color: #17243b; font-size: 11px; }
@@ -31,9 +33,9 @@
         <tr><th>Amount received</th><td class="amount">{{ $fee->currency }} {{ \App\Support\Money::format($payment->amount_cents) }}</td></tr>
         <tr><th>Method</th><td>{{ ucfirst(str_replace('_', ' ', $payment->method)) }}</td></tr>
         @if ($payment->reference)<tr><th>Reference</th><td>{{ $payment->reference }}</td></tr>@endif
-        <tr><th>Recorded by</th><td>{{ $payment->creator->name }} on {{ $payment->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}</td></tr>
+        <tr><th>Recorded by</th><td>{{ $payment->creator->displayName() }} on {{ $payment->created_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}</td></tr>
         @if ($payment->voided_at)
-            <tr><th>Voided by</th><td>{{ $payment->voider->name }} on {{ $payment->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}<br>{{ $payment->void_reason }}</td></tr>
+            <tr><th>Voided by</th><td>{{ $payment->voider->displayName() }} on {{ $payment->voided_at->copy()->timezone($timezone)->format('Y-m-d H:i T') }}<br>{{ $payment->void_reason }}</td></tr>
         @endif
     </table>
     <p class="note">This records a manually entered payment; the application does not transfer funds. Names and status reflect the record when this document was generated. A previously downloaded copy does not update after a void.</p>

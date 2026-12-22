@@ -6,6 +6,7 @@ use App\Enums\InstituteType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Institute extends Model
 {
@@ -14,6 +15,20 @@ class Institute extends Model
     protected function casts(): array
     {
         return ['is_active' => 'boolean', 'type' => InstituteType::class];
+    }
+
+    public function displayName(): string
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', $this->name));
+
+        return $name === '' ? 'Institute' : Str::title($name);
+    }
+
+    public function memberLabel(bool $plural = true): string
+    {
+        $label = in_array($this->type, [InstituteType::Gym, InstituteType::Library], true) ? 'Member' : 'Student';
+
+        return $plural ? Str::plural($label) : $label;
     }
 
     public function users(): HasMany
@@ -74,5 +89,10 @@ class Institute extends Model
     public function whatsappReminderSetting(): HasOne
     {
         return $this->hasOne(WhatsAppReminderSetting::class);
+    }
+
+    public function saasSubscriptions(): HasMany
+    {
+        return $this->hasMany(SaasSubscription::class);
     }
 }

@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
+    use BelongsToOrganization;
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
@@ -25,6 +28,7 @@ class User extends Authenticatable
         'institute_id',
         'role_id',
         'is_active',
+        'organization_id',
     ];
 
     /**
@@ -59,6 +63,13 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    public function displayName(): string
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', $this->name));
+
+        return $name === '' ? 'User' : Str::title($name);
     }
 
     public function canAccessArea(string $area): bool

@@ -1,11 +1,10 @@
 @php
     $section = request()->query('section');
-    $creatingStudent = request()->query('create') === '1';
     $pendingFees = request()->query('filter') === 'outstanding';
+    $memberLabel = auth()->user()->institute->memberLabel();
     $menu = [
-        'Student Management' => [
-            ['Students', 'person-vcard', route('institute-admin.students'), request()->routeIs('institute-admin.students') && ! $creatingStudent],
-            ['Add Student', 'person-plus', route('institute-admin.students', ['create' => 1]).'#student-form', request()->routeIs('institute-admin.students') && $creatingStudent],
+        Str::singular($memberLabel).' Management' => [
+            [$memberLabel, 'person-vcard', route('institute-admin.students'), request()->routeIs('institute-admin.students')],
             ['Courses', 'book', route('institute-admin.courses'), request()->routeIs('institute-admin.courses')],
             ['Batches', 'collection', route('institute-admin.batches'), request()->routeIs('institute-admin.batches')],
             ['Membership Plans', 'card-list', route('institute-admin.membership-plans'), request()->routeIs('institute-admin.membership-plans')],
@@ -20,14 +19,13 @@
         ],
         'Attendance' => [
             ['Daily Attendance', 'calendar-check', route('institute-admin.attendance').'#daily-attendance', request()->routeIs('institute-admin.attendance') && ! in_array($section, ['attendance-report', 'reports-attendance'], true)],
-            ['Attendance Reports', 'calendar-week', route('institute-admin.attendance', ['section' => 'attendance-report']).'#monthly-attendance', request()->routeIs('institute-admin.attendance') && $section === 'attendance-report'],
         ],
         'Communication' => [
             ['WhatsApp Reminders', 'chat-dots', route('institute-admin.whatsapp-reminders').'#reminder-schedule', request()->routeIs('institute-admin.whatsapp-reminders') && $section !== 'templates'],
             ['Message Templates', 'chat-square-text', route('institute-admin.whatsapp-reminders', ['section' => 'templates']).'#message-templates', request()->routeIs('institute-admin.whatsapp-reminders') && $section === 'templates'],
         ],
         'Reports' => [
-            ['Student Reports', 'people', route('reports.institute', ['section' => 'students']).'#student-report', request()->routeIs('reports.institute') && $section !== 'fees'],
+            [Str::singular($memberLabel).' Reports', 'people', route('reports.institute', ['section' => 'students']).'#student-report', request()->routeIs('reports.institute') && $section !== 'fees'],
             ['Fee Reports', 'bar-chart', route('reports.institute', ['section' => 'fees']).'#fee-report', request()->routeIs('reports.institute') && $section === 'fees'],
             ['Attendance Reports', 'clipboard-data', route('institute-admin.attendance', ['section' => 'reports-attendance']).'#monthly-attendance', request()->routeIs('institute-admin.attendance') && $section === 'reports-attendance'],
         ],
@@ -41,12 +39,22 @@
 @endphp
 <a class="nav-link {{ request()->routeIs('institute-admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('institute-admin.dashboard')) aria-current="page" @endif href="{{ route('institute-admin.dashboard') }}"><i class="bi bi-columns-gap" aria-hidden="true"></i> Dashboard</a>
 @foreach ($menu as $heading => $items)
-    <h2 class="sidebar-caption sidebar-group">{{ $heading }}</h2>
-    @foreach ($items as [$label, $icon, $url, $active])
-        <a class="nav-link {{ $active ? 'active' : '' }}" @if($active) aria-current="page" @endif href="{{ $url }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i> {{ $label }}</a>
-    @endforeach
+    @php
+        $groupId = 'sidebar-'.str($heading)->slug();
+        $hasActiveItem = collect($items)->contains(fn ($item) => $item[3]);
+        $collapsible = in_array($heading, ['Fees Management', 'Communication', 'Reports', 'Settings'], true);
+    @endphp
+    @if ($collapsible)
+        <button class="sidebar-section-toggle sidebar-caption sidebar-group" type="button" data-sidebar-section="{{ $groupId }}" data-bs-toggle="collapse" data-bs-target="#{{ $groupId }}" aria-controls="{{ $groupId }}" aria-expanded="{{ $hasActiveItem ? 'true' : 'false' }}">
+            <span>{{ $heading }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="collapse {{ $hasActiveItem ? 'show' : '' }}" id="{{ $groupId }}" data-sidebar-section-panel>
+    @else
+        <h2 class="sidebar-caption sidebar-group">{{ $heading }}</h2>
+        <div>
+    @endif
+        @foreach ($items as [$label, $icon, $url, $active])
+            <a class="nav-link {{ $active ? 'active' : '' }}" @if($active) aria-current="page" @endif href="{{ $url }}"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i> {{ $label }}</a>
+        @endforeach
+    </div>
 @endforeach
-<form method="POST" action="{{ route('logout') }}">
-    @csrf
-    <button type="submit" class="nav-link sidebar-logout w-100"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</button>
-</form>

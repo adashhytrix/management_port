@@ -73,6 +73,56 @@ class SaasSubscriptionTest extends TestCase
         Livewire::actingAs($this->admin)->test(ManageSaasPlans::class)->assertForbidden();
     }
 
+    public function test_super_admin_can_update_and_delete_only_unused_plans(): void
+    {
+        $plan = $this->localPlan();
+        $component = Livewire::actingAs($this->super)->test(ManageSaasPlans::class)
+            ->call('edit', $plan->id)
+            ->assertSet('editingId', $plan->id)
+            ->set('edit_total_count', '24')
+            ->set('edit_enabled', false)
+            ->call('update')
+            ->assertHasNoErrors()
+            ->assertSee('Plan updated.');
+        $this->assertDatabaseHas('saas_plans', ['id' => $plan->id, 'total_count' => 24, 'enabled' => false]);
+
+        SaasSubscription::create([
+            'institute_id' => $this->institute->id,
+            'saas_plan_id' => $plan->id,
+            'request_token' => (string) Str::uuid(),
+            'status' => 'active',
+        ]);
+        $component->call('delete', $plan->id)->assertSee('Plans with subscription history cannot be deleted.');
+        $this->assertDatabaseHas('saas_plans', ['id' => $plan->id]);
+
+        $unused = SaasPlan::create([
+            'provider_plan_id' => 'plan_aaaaaaaaaaaaaa', 'name' => 'Unused', 'currency' => 'INR',
+            'amount_cents' => 10000, 'period' => 'monthly', 'interval' => 1, 'total_count' => 12,
+        ]);
+        $component->call('delete', $unused->id)->assertSee('Unused plan deleted.');
+        $this->assertDatabaseMissing('saas_plans', ['id' => $unused->id]);
+    }
+
+    public function test_manual_plans_are_not_offered_for_razorpay_subscription(): void
+    {
+        $manual = SaasPlan::create([
+            'provider_plan_id' => 'local_manual',
+            'billing_mode' => 'manual',
+            'name' => 'Starter',
+            'currency' => 'INR',
+            'amount_cents' => 49900,
+            'period' => 'monthly',
+            'interval' => 1,
+            'total_count' => 12,
+            'enabled' => true,
+        ]);
+
+        Livewire::actingAs($this->admin)->test(ManageSaasSubscription::class)
+            ->assertDontSee('Starter');
+        $this->expectException(ModelNotFoundException::class);
+        Livewire::actingAs($this->admin)->test(ManageSaasSubscription::class)->call('subscribe', $manual->id);
+    }
+
     public function test_subscription_creation_is_scoped_and_duplicate_requests_are_blocked(): void
     {
         $plan = $this->localPlan();

@@ -31,11 +31,81 @@ class PublicWebsiteTest extends TestCase
 
     public function test_public_pages_and_navigation_are_available(): void
     {
-        foreach (['home', 'features', 'pricing', 'about', 'contact', 'register'] as $name) {
-            $this->get(route($name))->assertOk()->assertSee('Main navigation')->assertSee('sticky-top')->assertSee('Contact');
+        config([
+            'brand.support_email' => 'support@example.test',
+            'brand.sales_email' => 'sales@example.test',
+            'brand.phone' => '+91 9876543210',
+            'brand.whatsapp' => '+919876543210',
+            'brand.gstin' => '22AAAAA0000A1Z5',
+        ]);
+
+        foreach (['home', 'features', 'pricing', 'about', 'compare', 'docs', 'legal', 'contact', 'register'] as $name) {
+            $this->get(route($name))->assertOk()
+                ->assertSee('Main navigation')->assertSee('sticky-top')->assertSee('Contact')
+                ->assertSee('rel="icon"', false)
+                ->assertSee('brand/favicon.svg', false)
+                ->assertSee('brand-logo-mark', false)
+                ->assertSee('support@example.test')
+                ->assertSee('sales@example.test')
+                ->assertSee('https://wa.me/919876543210', false)
+                ->assertSee('22AAAAA0000A1Z5');
         }
-        $this->get(route('features'))->assertSee('planned for future phases');
-        $this->get(route('pricing'))->assertSee('Contact us')->assertSee('view available subscription plans after signing in');
+
+        $this->get(route('home'))
+            ->assertSee('Built for coaching institutes')
+            ->assertSee('admissions, batches, fees, and attendance')
+            ->assertSee('Create your workspace in minutes')
+            ->assertSee('Adaptable secondary templates')
+            ->assertSee('Import CSV or Excel files')
+            ->assertSee('export your full student register anytime')
+            ->assertSee('Check in a batch')
+            ->assertSee('Printable receipts and IDs')
+            ->assertSee('Interactive, read-only demo with realistic sample data')
+            ->assertSee('Staff / Teacher')
+            ->assertSee('Member / Parent');
+        $this->get(route('features'))
+            ->assertSee('Available Now')
+            ->assertSee('Next Up')
+            ->assertSee('CSV and Excel migration')
+            ->assertSee('Fees and memberships')
+            ->assertSee('Overdue reminders')
+            ->assertSee('Member and parent portal')
+            ->assertDontSee('planned for future phases');
+        $this->get(route('pricing'))
+            ->assertSee('active students / members')
+            ->assertSee('staff seats')
+            ->assertSee('Self-serve trial')
+            ->assertSee('Assisted onboarding')
+            ->assertSee('Is GST included')
+            ->assertSee('complete current student register')
+            ->assertSee('two business days');
+        $this->get(route('compare'))
+            ->assertSee('The InstituteFlow you are looking for')
+            ->assertSee('instituteflow.in')
+            ->assertSee('institflow.com')
+            ->assertSee('GitHub InstituteFlow');
+        $this->get(route('docs'))->assertSee('Webhook-friendly by design')->assertSee('HMAC-SHA256');
+        $this->get(route('home'))
+            ->assertSee('rel="canonical"', false)
+            ->assertSee('property="og:title"', false)
+            ->assertSee('application/ld+json', false)
+            ->assertSee('"@type":"SoftwareApplication"', false);
+        $this->get(route('sitemap'))->assertOk()->assertSee(route('compare'), false)->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    public function test_footer_does_not_expose_local_official_url(): void
+    {
+        config(['brand.official_url' => 'http://127.0.0.1:8000']);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('&copy; '.date('Y'), false)
+            ->assertDontSee('Official site:');
+
+        config(['brand.official_url' => 'https://instituteflow.example']);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Official site:')
+            ->assertSee('https://instituteflow.example');
     }
 
     public function test_registration_creates_and_signs_in_an_institute_admin(): void
@@ -172,6 +242,11 @@ class PublicWebsiteTest extends TestCase
         $this->actingAs($super)->get(route('super-admin.inquiries'))->assertOk()
             ->assertSee('Pricing question')->assertSee('visitor@example.test')
             ->assertDontSee('<script>alert(1)</script>', false);
+        Livewire::actingAs($super)->test(Inquiries::class)
+            ->call('markContacted', ContactInquiry::firstOrFail()->id)
+            ->assertSee('Inquiry marked as contacted.')
+            ->assertSee('Contacted');
+        $this->assertDatabaseHas('contact_inquiries', ['email' => 'visitor@example.test', 'status' => 'contacted']);
     }
 
     public function test_contact_validates_and_rate_limits_submissions(): void

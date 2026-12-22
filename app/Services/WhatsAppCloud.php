@@ -33,7 +33,17 @@ class WhatsAppCloud
     /** @return list<string> */
     public function allowedTemplates(): array
     {
-        $raw = config('services.whatsapp.allowed_templates');
+        return $this->parseAllowedTemplates(config('services.whatsapp.allowed_templates'));
+    }
+
+    public function validAllowedTemplates(string $raw): bool
+    {
+        return $this->parseAllowedTemplates($raw) !== [];
+    }
+
+    /** @return list<string> */
+    private function parseAllowedTemplates(mixed $raw): array
+    {
         if (! is_string($raw) || trim($raw) === '') {
             return [];
         }

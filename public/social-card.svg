@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#eef4ff"/>
+  <rect x="80" y="80" width="1040" height="470" rx="36" fill="#ffffff" stroke="#d7e3f5" stroke-width="3"/>
+  <rect x="140" y="140" width="90" height="90" rx="26" fill="#325bd4"/>
+  <path d="M164 164h20v20h-20zM189 164h20v20h-20zM164 189h20v20h-20z" fill="#fff"/>
+  <path d="m191 197 7 4 10-12" fill="none" stroke="#bff3df" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="260" y="205" font-family="Arial, sans-serif" font-size="56" font-weight="700" fill="#17243b">InstituteFlow</text>
+  <text x="140" y="325" font-family="Arial, sans-serif" font-size="58" font-weight="700" fill="#17243b">Replace the register.</text>
+  <text x="140" y="395" font-family="Arial, sans-serif" font-size="58" font-weight="700" fill="#325bd4">Run the institute.</text>
+  <text x="140" y="472" font-family="Arial, sans-serif" font-size="25" fill="#526277">Attendance · fees · reminders · receipts · CSV/Excel migration</text>
+</svg>

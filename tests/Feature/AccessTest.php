@@ -71,6 +71,17 @@ class AccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_super_admin_dashboard_loads_when_user_is_restored_from_session(): void
+    {
+        $user = $this->user('super-admin');
+
+        $this->withSession([
+            $this->app['auth']->guard()->getName() => $user->getAuthIdentifier(),
+        ])->get(route('super-admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Super Admin Dashboard');
+    }
+
     public function test_login_rejects_bad_credentials_and_invalid_account_assignments(): void
     {
         $user = $this->user('institute-admin');

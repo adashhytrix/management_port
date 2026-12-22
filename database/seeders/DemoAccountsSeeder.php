@@ -20,8 +20,8 @@ class DemoAccountsSeeder extends Seeder
         }
 
         $accounts = [
-            'super-admin' => ['name' => 'Demo Super Admin', 'email' => 'adarshpalcsjm1@gmail.com'],
-            'institute-admin' => ['name' => 'Demo Institute Admin', 'email' => 'adarshhytrix@gmail.com'],
+            'super-admin' => ['name' => 'Demo Super Admin', 'email' => 'superadmin@demo.example'],
+            'institute-admin' => ['name' => 'Demo Institute Admin', 'email' => 'admin@demo.example'],
             'staff' => ['name' => 'Demo Staff', 'email' => 'staff@demo.example'],
         ];
         $institute = Institute::where('slug', 'demo-institute')->first();

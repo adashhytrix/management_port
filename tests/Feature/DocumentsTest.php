@@ -68,6 +68,7 @@ class DocumentsTest extends TestCase
             $this->actingAs($user)->get(route('documents.index'))->assertOk()->assertSee('Member One');
             $this->actingAs($user)->get(route('documents.card', $student->id))
                 ->assertOk()->assertSee('Member One')->assertSee('First Institute')->assertSee('No photo')
+                ->assertSee('rel="icon"', false)->assertSee('brand/favicon.svg', false)
                 ->assertHeader('Cache-Control', 'no-store, private');
             $response = $this->actingAs($user)->get(route('documents.receipt', $payment->id))
                 ->assertOk()->assertHeader('Content-Type', 'application/pdf')

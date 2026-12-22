@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'operational_webhook' => [
+        'url' => env('OPERATIONAL_WEBHOOK_URL'),
+        'secret' => env('OPERATIONAL_WEBHOOK_SECRET'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

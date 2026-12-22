@@ -4,9 +4,9 @@
         <form wire:submit="assign">
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label for="member_id" class="form-label fw-semibold small">Student / member</label>
+                    <label for="member_id" class="form-label fw-semibold small">{{ auth()->user()->institute->memberLabel(false) }}</label>
                     <select id="member_id" class="form-select @error('student_id') is-invalid @enderror" wire:model="student_id" required>
-                        <option value="">Select a student / member</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
+                        <option value="">Select a {{ Str::lower(auth()->user()->institute->memberLabel(false)) }}</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->name }} ({{ $student->id }})</option>@endforeach
                     </select>
                     @error('student_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
@@ -24,7 +24,7 @@
         </form>
     </x-card>
     <x-card title="Membership assignments">
-        <x-table><thead><tr><th scope="col">Student / member</th><th scope="col">Plan</th><th scope="col">Dates (inclusive)</th><th scope="col">Price</th><th scope="col">Action</th></tr></thead><tbody>
+        <x-table><thead><tr><th scope="col">{{ auth()->user()->institute->memberLabel(false) }}</th><th scope="col">Plan</th><th scope="col">Dates (inclusive)</th><th scope="col">Price</th><th scope="col">Action</th></tr></thead><tbody>
             @forelse ($memberships as $membership)
                 <tr wire:key="membership-{{ $membership->id }}">
                     <td>{{ $membership->student->name }} @if($membership->student->trashed()) <span class="badge text-bg-secondary">Deleted</span> @endif</td>

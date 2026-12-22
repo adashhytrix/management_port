@@ -93,8 +93,16 @@ class DailyAttendance extends Component
     {
         $query = Student::query()->where('institute_id', auth()->user()->institute_id);
         if ($this->loadedSearch !== '') {
-            $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $this->loadedSearch).'%';
-            $query->whereRaw("name LIKE ? ESCAPE '!'", [$term]);
+            $raw = trim($this->loadedSearch);
+            $name = mb_strtolower(preg_replace('/\s+/u', ' ', $raw));
+            $name = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $name);
+            $phone = preg_replace('/\D+/', '', $raw);
+            $query->where(function ($search) use ($name, $phone) {
+                $search->whereRaw("search_key LIKE ? ESCAPE '!'", [$name.'%']);
+                if (strlen($phone) >= 3) {
+                    $search->orWhere('normalized_phone', 'like', $phone.'%');
+                }
+            });
         }
         $students = $query->orderBy('name')->orderBy('id')->paginate(25, ['id', 'name'], 'page', $this->pageNumber);
         $records = Attendance::where('institute_id', auth()->user()->institute_id)

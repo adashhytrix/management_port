@@ -1,14 +1,22 @@
 <div>
     @if (session('structure_status')) <div class="alert alert-success" role="status">{{ session('structure_status') }}</div> @endif
     @if (session('structure_error')) <div class="alert alert-warning" role="alert">{{ session('structure_error') }}</div> @endif
-    @if (! $currency) <div class="alert alert-info">Set an institute currency in <a href="{{ route('institute-admin.settings') }}">Settings</a> before creating fee structures.</div> @endif
-    <div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary" wire:click="create">Add fee structure</button></div>
+    @if (! $currency)
+        <div class="alert alert-info d-flex flex-wrap align-items-end gap-3">
+            <div class="flex-grow-1"><strong>Set a currency to create fee structures.</strong><div class="small">This avoids mixing amounts across currencies.</div></div>
+            <form wire:submit="saveCurrency" class="d-flex align-items-end gap-2">
+                <div><label class="form-label small fw-semibold mb-1" for="new-fee-currency">Currency</label><input id="new-fee-currency" class="form-control @error('newCurrency') is-invalid @enderror" wire:model="newCurrency" maxlength="3" placeholder="INR" aria-label="Currency" required></div>
+                <button class="btn btn-primary" type="submit">Save currency</button>
+            </form>
+        </div>
+    @endif
+    <div class="d-flex justify-content-end mb-3"><button type="button" class="btn btn-primary" wire:click="create" @disabled(! $currency && ! $editingId)>Add fee structure</button></div>
     @if ($showForm)
         <x-card :title="$editingId ? 'Edit fee structure' : 'Add fee structure'" class="mb-4">
             <form wire:submit="save">
                 <div class="row">
                     <div class="col-md-6"><x-form-input name="name" label="Fee name" wire:model="name" maxlength="255" required /></div>
-                    <div class="col-md-6"><x-form-input name="amount" :label="'Amount ('.($editingStructure?->currency ?? $currency ?? 'currency not set').')'" type="number" wire:model="amount" min="0.01" max="9999999999.99" step="0.01" required /></div>
+                    <div class="col-md-6"><x-form-input name="amount" :label="'Amount ('.($editingStructure?->currency ?? $currency ?? 'currency not set').')'" type="number" wire:model="amount" min="0.01" max="9999999999.99" step="0.01" :disabled="! $currency && ! $editingId" required /></div>
                 </div>
                 <p class="small text-muted-portal">Currency is fixed when created. Existing assignments keep their original amount and name.</p>
                 <button class="btn btn-primary" type="submit" wire:loading.attr="disabled">Save</button>
